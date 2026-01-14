@@ -17,17 +17,31 @@ DIAL_ENDPOINT = "https://ai-proxy.lab.epam.com"
 API_KEY = os.getenv('DIAL_API_KEY')
 
 def main():
-    #TODO:
-    # 1. Create UserClient
-    # 2. Create DialClient with all tools (WebSearchTool, GetUserByIdTool, SearchUsersTool, CreateUserTool, UpdateUserTool, DeleteUserTool)
-    # 3. Create Conversation and add there first System message with SYSTEM_PROMPT (you need to write it in task.prompts#SYSTEM_PROMPT)
-    # 4. Run infinite loop and in loop and:
-    #    - get user input from terminal (`input("> ").strip()`)
-    #    - Add User message to Conversation
-    #    - Call DialClient with conversation history
-    #    - Add Assistant message to Conversation and print its content
-    raise NotImplementedError()
+    user_client = UserClient()
+    dial_client = DialClient(
+        DIAL_ENDPOINT,
+        "gpt-4o",
+        API_KEY,
+        [
+            WebSearchTool(API_KEY, DIAL_ENDPOINT),
+            GetUserByIdTool(user_client),
+            SearchUsersTool(user_client),
+            CreateUserTool(user_client),
+            UpdateUserTool(user_client),
+            DeleteUserTool(user_client)
+        ]
+    )
+    conversation = Conversation()
+    conversation.add_message(Message(Role.SYSTEM, SYSTEM_PROMPT))
 
+    while True:
+        user_input = input("> ").strip()
+        if user_input == "quit" or user_input == "exit":
+            break
+        conversation.add_message(Message(Role.USER, user_input))
+        response = dial_client.get_completion(conversation.get_messages())
+        conversation.add_message(response)
+        print(response.content)
 
 main()
 
